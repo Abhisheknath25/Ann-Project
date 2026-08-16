@@ -145,7 +145,8 @@ def download_template():
     )
 
 if __name__ == '__main__':
+    port = int(os.environ.get('PORT', 5000))
     print("\n" + "=" * 60)
-    print("🌸 Starting Iris AI Neural Network Web Service on http://127.0.0.1:5000 🌸")
+    print(f"🌸 Starting Iris AI Neural Network Web Service on http://0.0.0.0:{port} 🌸")
     print("=" * 60 + "\n")
-    app.run(host='0.0.0.0', port=5000, debug=False)
+    app.run(host='0.0.0.0', port=port, debug=False)
