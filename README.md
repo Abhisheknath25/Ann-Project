@@ -66,33 +66,6 @@ Features a **modern interactive Web UI** (Flask + Vanilla CSS/JS glassmorphism d
 
 ---
 
-## 🚀 Quick Start Guide (Local Setup)
-
-### 1. Clone the Repository
-```bash
-git clone https://github.com/Abhisheknath25/Ann-Project.git
-cd Ann-Project
-```
-
-### 2. Install Dependencies
-```bash
-pip install -r requirements.txt
-```
-
-### 3. Run the Web Application (Flask)
-```bash
-python app.py
-```
-Open your browser and navigate to **`http://127.0.0.1:5000`**
-
-### 4. (Optional) Run the Streamlit Dashboard
-```bash
-python -m streamlit run streamlit_app.py
-```
-Open your browser and navigate to **`http://127.0.0.1:8501`**
-
----
-
 ## 🔌 REST API Documentation
 
 You can query the live cloud API directly from any application or terminal.
