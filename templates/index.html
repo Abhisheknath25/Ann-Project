@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Iris Species Neural Network Classifier - Real-time Artificial Neural Network (ANN) classification, morphology geometry visualizer, and model metrics dashboard.">
+    <title>IrisAI &bull; Neural Network Species Intelligence</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js for Training Metrics and Confusion Matrix -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- Glowing Background Blobs -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    <div class="bg-glow bg-glow-3"></div>
+
+    <div class="app-container">
+        <!-- Top Navigation / Header -->
+        <header class="app-header">
+            <div class="brand-section">
+                <div class="brand-icon-wrapper">
+                    <span class="brand-icon">🌸</span>
+                </div>
+                <div class="brand-info">
+                    <h1 class="brand-title">Iris<span class="gradient-text">AI</span> <span class="badge-tag">Neural Lab</span></h1>
+                    <p class="brand-subtitle">Deep Learning &bull; Keras 3 / PyTorch &bull; Scikit-Learn Perceptron</p>
+                </div>
+            </div>
+
+            <div class="header-controls">
+                <div class="model-switch-pill">
+                    <span class="pill-label">Model:</span>
+                    <button class="model-btn active" id="btn-model-ann" data-model="ann" title="Keras Artificial Neural Network (Dense 16 -> 8 -> 3)">
+                        <span class="dot dot-ann"></span> Deep Neural Net (ANN)
+                    </button>
+                    <button class="model-btn" id="btn-model-percep" data-model="perceptron" title="Linear Perceptron Classifier">
+                        <span class="dot dot-percep"></span> Perceptron
+                    </button>
+                </div>
+
+                <div class="status-indicator" id="network-status" title="Inference Server Online">
+                    <span class="pulse-dot"></span>
+                    <span class="status-text">Server Online</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="nav-tabs" aria-label="Main Navigation">
+            <button class="tab-btn active" id="tab-btn-single" data-tab="tab-single">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                <span>Live Morphometrics</span>
+            </button>
+            <button class="tab-btn" id="tab-btn-batch" data-tab="tab-batch">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                <span>Batch CSV Prediction</span>
+            </button>
+            <button class="tab-btn" id="tab-btn-architecture" data-tab="tab-architecture">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                <span>Network Architecture</span>
+            </button>
+            <button class="tab-btn" id="tab-btn-metrics" data-tab="tab-metrics">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                <span>Model Metrics & Training</span>
+            </button>
+            <button class="tab-btn" id="tab-btn-api" data-tab="tab-api">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                <span>API Console</span>
+            </button>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            
+            <!-- ==================================================== -->
+            <!-- TAB 1: SINGLE PREDICTION & MORPHOMETRIC VISUALIZER -->
+            <!-- ==================================================== -->
+            <section class="tab-pane active" id="tab-single">
+                <div class="grid-2col">
+                    
+                    <!-- Left Column: Sliders & Controls -->
+                    <div class="glass-card controls-card">
+                        <div class="card-header">
+                            <div class="header-title-group">
+                                <h2>Flower Morphology Input</h2>
+                                <p class="card-desc">Adjust Sepal & Petal dimensions or load typical species presets</p>
+                            </div>
+                            <div class="live-toggle-wrapper">
+                                <label class="switch" title="Toggle instant real-time predictions as you drag sliders">
+                                    <input type="checkbox" id="toggle-live-predict" checked>
+                                    <span class="slider round"></span>
+                                </label>
+                                <span class="toggle-label">Real-time</span>
+                            </div>
+                        </div>
+
+                        <!-- Presets Bar -->
+                        <div class="presets-section">
+                            <span class="presets-title">Quick Presets:</span>
+                            <div class="presets-grid" id="presets-container">
+                                <button class="preset-pill preset-setosa" data-sl="5.1" data-sw="3.5" data-pl="1.4" data-pw="0.2">
+                                    <span>🌸 Setosa</span>
+                                </button>
+                                <button class="preset-pill preset-versicolor" data-sl="5.9" data-sw="2.8" data-pl="4.2" data-pw="1.3">
+                                    <span>🪻 Versicolor</span>
+                                </button>
+                                <button class="preset-pill preset-virginica" data-sl="6.5" data-sw="3.0" data-pl="5.5" data-pw="2.0">
+                                    <span>🌺 Virginica</span>
+                                </button>
+                                <button class="preset-pill preset-random" id="btn-random-sample">
+                                    <span>🎲 Random</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Sliders Form -->
+                        <form id="prediction-form" class="sliders-form" onsubmit="return false;">
+                            
+                            <!-- Sepal Length -->
+                            <div class="slider-group" data-feature="sepal_length">
+                                <div class="slider-header">
+                                    <div class="feature-label-group">
+                                        <span class="feature-badge sepal-badge">Sepal</span>
+                                        <label for="slider-sepal-length">Length</label>
+                                    </div>
+                                    <div class="input-number-wrap">
+                                        <input type="number" id="num-sepal-length" step="0.1" min="4.0" max="8.0" value="5.1">
+                                        <span class="unit">cm</span>
+                                    </div>
+                                </div>
+                                <input type="range" id="slider-sepal-length" min="4.0" max="8.0" step="0.1" value="5.1" class="custom-range range-sepal">
+                                <div class="range-labels">
+                                    <span>4.0 cm</span>
+                                    <span class="range-avg">Avg: 5.84 cm</span>
+                                    <span>8.0 cm</span>
+                                </div>
+                            </div>
+
+                            <!-- Sepal Width -->
+                            <div class="slider-group" data-feature="sepal_width">
+                                <div class="slider-header">
+                                    <div class="feature-label-group">
+                                        <span class="feature-badge sepal-badge">Sepal</span>
+                                        <label for="slider-sepal-width">Width</label>
+                                    </div>
+                                    <div class="input-number-wrap">
+                                        <input type="number" id="num-sepal-width" step="0.1" min="2.0" max="4.5" value="3.5">
+                                        <span class="unit">cm</span>
+                                    </div>
+                                </div>
+                                <input type="range" id="slider-sepal-width" min="2.0" max="4.5" step="0.1" value="3.5" class="custom-range range-sepal">
+                                <div class="range-labels">
+                                    <span>2.0 cm</span>
+                                    <span class="range-avg">Avg: 3.06 cm</span>
+                                    <span>4.5 cm</span>
+                                </div>
+                            </div>
+
+                            <!-- Petal Length -->
+                            <div class="slider-group" data-feature="petal_length">
+                                <div class="slider-header">
+                                    <div class="feature-label-group">
+                                        <span class="feature-badge petal-badge">Petal</span>
+                                        <label for="slider-petal-length">Length</label>
+                                    </div>
+                                    <div class="input-number-wrap">
+                                        <input type="number" id="num-petal-length" step="0.1" min="1.0" max="7.0" value="1.4">
+                                        <span class="unit">cm</span>
+                                    </div>
+                                </div>
+                                <input type="range" id="slider-petal-length" min="1.0" max="7.0" step="0.1" value="1.4" class="custom-range range-petal">
+                                <div class="range-labels">
+                                    <span>1.0 cm</span>
+                                    <span class="range-avg">Avg: 3.76 cm</span>
+                                    <span>7.0 cm</span>
+                                </div>
+                            </div>
+
+                            <!-- Petal Width -->
+                            <div class="slider-group" data-feature="petal_width">
+                                <div class="slider-header">
+                                    <div class="feature-label-group">
+                                        <span class="feature-badge petal-badge">Petal</span>
+                                        <label for="slider-petal-width">Width</label>
+                                    </div>
+                                    <div class="input-number-wrap">
+                                        <input type="number" id="num-petal-width" step="0.1" min="0.1" max="2.6" value="0.2">
+                                        <span class="unit">cm</span>
+                                    </div>
+                                </div>
+                                <input type="range" id="slider-petal-width" min="0.1" max="2.6" step="0.1" value="0.2" class="custom-range range-petal">
+                                <div class="range-labels">
+                                    <span>0.1 cm</span>
+                                    <span class="range-avg">Avg: 1.20 cm</span>
+                                    <span>2.6 cm</span>
+                                </div>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="button" id="btn-predict" class="btn btn-primary btn-glow">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+                                    <span>Classify Species</span>
+                                </button>
+                                <button type="button" id="btn-reset" class="btn btn-secondary">
+                                    <span>Reset to Default</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Right Column: Result Card & Visualizer -->
+                    <div class="results-column">
+                        
+                        <!-- Prediction Result Card -->
+                        <div class="glass-card result-hero-card" id="result-hero-card">
+                            <div class="result-header">
+                                <div class="prediction-tag">Predicted Species</div>
+                                <div class="model-badge-active" id="res-model-badge">ANN (Keras)</div>
+                            </div>
+
+                            <div class="species-showcase">
+                                <div class="species-image-frame" id="species-image-frame">
+                                    <img src="/static/images/setosa.jpg" alt="Predicted Iris Species" id="res-species-img" class="species-avatar">
+                                    <div class="image-overlay-glow"></div>
+                                </div>
+                                
+                                <div class="species-meta">
+                                    <div class="species-title-row">
+                                        <h3 class="species-display-name" id="res-species-name">Iris Setosa</h3>
+                                        <span class="badge-confidence" id="res-confidence-badge">99.9% Match</span>
+                                    </div>
+                                    <div class="botanical-name" id="res-botanical-name">Iris setosa Pall. ex Link</div>
+                                    <p class="species-summary" id="res-species-desc">
+                                        Distinguished by its compact, slender petals and broad sepals. Native to subarctic coastal meadows.
+                                    </p>
+                                    <div class="characteristic-pill" id="res-characteristic">
+                                        <span class="pill-dot"></span>
+                                        <span id="res-characteristic-text">Short & Slender Petals</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Probability Breakdown Bars -->
+                            <div class="probabilities-panel">
+                                <h4 class="panel-subtitle">Classification Probability Distribution</h4>
+                                
+                                <!-- Setosa Bar -->
+                                <div class="prob-row" data-species="setosa">
+                                    <div class="prob-info">
+                                        <span class="prob-name">🌸 Iris Setosa</span>
+                                        <span class="prob-pct" id="pct-setosa">99.9%</span>
+                                    </div>
+                                    <div class="progress-track">
+                                        <div class="progress-fill fill-setosa" id="fill-setosa" style="width: 99.9%;"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Versicolor Bar -->
+                                <div class="prob-row" data-species="versicolor">
+                                    <div class="prob-info">
+                                        <span class="prob-name">🪻 Iris Versicolor</span>
+                                        <span class="prob-pct" id="pct-versicolor">0.1%</span>
+                                    </div>
+                                    <div class="progress-track">
+                                        <div class="progress-fill fill-versicolor" id="fill-versicolor" style="width: 0.1%;"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Virginica Bar -->
+                                <div class="prob-row" data-species="virginica">
+                                    <div class="prob-info">
+                                        <span class="prob-name">🌺 Iris Virginica</span>
+                                        <span class="prob-pct" id="pct-virginica">0.0%</span>
+                                    </div>
+                                    <div class="progress-track">
+                                        <div class="progress-fill fill-virginica" id="fill-virginica" style="width: 0.0%;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2D Morphometry Geometry Visualizer -->
+                        <div class="glass-card visualizer-card">
+                            <div class="card-header">
+                                <div class="header-title-group">
+                                    <h3>Morphometry Geometry</h3>
+                                    <p class="card-desc">Interactive proportional representation of your flower dimensions</p>
+                                </div>
+                                <div class="morph-badge" id="morph-ratio-badge">Petal/Sepal Ratio: 0.27</div>
+                            </div>
+
+                            <div class="geometry-container">
+                                <!-- SVG Morph Canvas -->
+                                <div class="svg-visualizer-wrapper">
+                                    <svg id="flower-svg" viewBox="0 0 300 240" class="flower-svg">
+                                        <defs>
+                                            <radialGradient id="grad-sepal" cx="50%" cy="50%" r="50%">
+                                                <stop offset="0%" stop-color="#34d399" stop-opacity="0.9"/>
+                                                <stop offset="100%" stop-color="#059669" stop-opacity="0.7"/>
+                                            </radialGradient>
+                                            <radialGradient id="grad-petal" cx="50%" cy="50%" r="50%">
+                                                <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.95"/>
+                                                <stop offset="100%" stop-color="#6366f1" stop-opacity="0.8"/>
+                                            </radialGradient>
+                                            <filter id="glow-filter" x="-20%" y="-20%" width="140%" height="140%">
+                                                <feGaussianBlur stdDeviation="3" result="blur" />
+                                                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                                            </filter>
+                                        </defs>
+
+                                        <!-- Stem -->
+                                        <path d="M150,140 Q148,190 150,230" stroke="#059669" stroke-width="5" stroke-linecap="round" fill="none" />
+                                        
+                                        <!-- Sepals (Outer) -->
+                                        <g id="svg-sepals" class="svg-sepals-group">
+                                            <!-- Left Sepal -->
+                                            <path id="svg-sepal-left" d="M150,140 C110,130 90,170 120,180 C140,185 148,155 150,140" fill="url(#grad-sepal)" opacity="0.85" />
+                                            <!-- Right Sepal -->
+                                            <path id="svg-sepal-right" d="M150,140 C190,130 210,170 180,180 C160,185 152,155 150,140" fill="url(#grad-sepal)" opacity="0.85" />
+                                            <!-- Bottom/Center Sepal -->
+                                            <path id="svg-sepal-bottom" d="M150,140 C130,165 140,200 150,205 C160,200 170,165 150,140" fill="url(#grad-sepal)" opacity="0.85" />
+                                        </g>
+
+                                        <!-- Petals (Inner) -->
+                                        <g id="svg-petals" class="svg-petals-group" filter="url(#glow-filter)">
+                                            <!-- Center Top Petal (Standard) -->
+                                            <path id="svg-petal-top" d="M150,140 C135,110 135,60 150,50 C165,60 165,110 150,140" fill="url(#grad-petal)" />
+                                            <!-- Left Petal -->
+                                            <path id="svg-petal-left" d="M150,140 C130,125 90,95 105,80 C120,70 145,115 150,140" fill="url(#grad-petal)" opacity="0.9" />
+                                            <!-- Right Petal -->
+                                            <path id="svg-petal-right" d="M150,140 C170,125 210,95 195,80 C180,70 155,115 150,140" fill="url(#grad-petal)" opacity="0.9" />
+                                        </g>
+
+                                        <!-- Flower Center Bud -->
+                                        <circle cx="150" cy="140" r="7" fill="#fbbf24" stroke="#d97706" stroke-width="2" />
+                                    </svg>
+                                </div>
+
+                                <!-- Dimension Metrics Table -->
+                                <div class="geometry-stats">
+                                    <div class="stat-box">
+                                        <span class="stat-label">Sepal Surface Est.</span>
+                                        <span class="stat-value" id="val-sepal-area">17.85 cm²</span>
+                                        <span class="stat-sub" id="stat-sepal-comp">+3% vs Species Avg</span>
+                                    </div>
+                                    <div class="stat-box">
+                                        <span class="stat-label">Petal Surface Est.</span>
+                                        <span class="stat-value" id="val-petal-area">0.28 cm²</span>
+                                        <span class="stat-sub" id="stat-petal-comp">-12% vs Species Avg</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================================================== -->
+            <!-- TAB 2: BATCH CSV PREDICTION -->
+            <!-- ==================================================== -->
+            <section class="tab-pane" id="tab-batch">
+                <div class="glass-card">
+                    <div class="card-header">
+                        <div class="header-title-group">
+                            <h2>Batch CSV Classification</h2>
+                            <p class="card-desc">Upload a CSV file with iris flower measurements for instant parallel inference</p>
+                        </div>
+                        <a href="/api/download-template-csv" class="btn btn-secondary btn-sm" download>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            <span>Download Sample CSV</span>
+                        </a>
+                    </div>
+
+                    <!-- Dropzone -->
+                    <div class="dropzone" id="csv-dropzone">
+                        <input type="file" id="csv-file-input" accept=".csv" class="dropzone-file-input">
+                        <div class="dropzone-content">
+                            <div class="dropzone-icon">📁</div>
+                            <h3>Drag & Drop your CSV file here</h3>
+                            <p>or click to browse from your device</p>
+                            <span class="file-hint">Required columns: <code>sepal_length</code>, <code>sepal_width</code>, <code>petal_length</code>, <code>petal_width</code></span>
+                        </div>
+                    </div>
+
+                    <!-- Batch Progress & Controls -->
+                    <div class="batch-controls" id="batch-controls" style="display: none;">
+                        <div class="batch-summary-chips">
+                            <span class="chip" id="chip-total-rows">0 Samples</span>
+                            <span class="chip chip-setosa" id="chip-setosa-count">0 Setosa</span>
+                            <span class="chip chip-versicolor" id="chip-versicolor-count">0 Versicolor</span>
+                            <span class="chip chip-virginica" id="chip-virginica-count">0 Virginica</span>
+                        </div>
+                        <button class="btn btn-primary" id="btn-export-csv">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            <span>Export Predictions CSV</span>
+                        </button>
+                    </div>
+
+                    <!-- Batch Results Table -->
+                    <div class="table-wrapper" id="batch-table-wrapper" style="display: none;">
+                        <table class="batch-table" id="batch-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Sepal Length (cm)</th>
+                                    <th>Sepal Width (cm)</th>
+                                    <th>Petal Length (cm)</th>
+                                    <th>Petal Width (cm)</th>
+                                    <th>Predicted Species</th>
+                                    <th>Confidence</th>
+                                    <th>Probability (Set/Ver/Vir)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="batch-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================================================== -->
+            <!-- TAB 3: NETWORK ARCHITECTURE EXPLORER -->
+            <!-- ==================================================== -->
+            <section class="tab-pane" id="tab-architecture">
+                <div class="glass-card">
+                    <div class="card-header">
+                        <div class="header-title-group">
+                            <h2>Keras Artificial Neural Network (ANN) Topology</h2>
+                            <p class="card-desc">Interactive multilayer perceptron representation and tensor dimensions</p>
+                        </div>
+                        <span class="badge-tag">Trained on PyTorch Engine</span>
+                    </div>
+
+                    <!-- Interactive Network Layer Diagram -->
+                    <div class="network-diagram-container">
+                        
+                        <!-- Layer 0: Input -->
+                        <div class="network-layer layer-input">
+                            <div class="layer-title">Input Layer</div>
+                            <div class="layer-units-badge">4 Neurons</div>
+                            <div class="neurons-column">
+                                <div class="neuron-node" title="Sepal Length (cm)"><span>SL</span></div>
+                                <div class="neuron-node" title="Sepal Width (cm)"><span>SW</span></div>
+                                <div class="neuron-node" title="Petal Length (cm)"><span>PL</span></div>
+                                <div class="neuron-node" title="Petal Width (cm)"><span>PW</span></div>
+                            </div>
+                            <div class="layer-meta">Input shape: (None, 4)</div>
+                        </div>
+
+                        <!-- Connector 1 -->
+                        <div class="layer-connector">
+                            <div class="connector-line"></div>
+                            <span class="connector-label">80 weights (4×16 + 16 bias)</span>
+                        </div>
+
+                        <!-- Layer 1: Dense 16 -->
+                        <div class="network-layer layer-dense-1">
+                            <div class="layer-title">Hidden Layer 1</div>
+                            <div class="layer-units-badge">16 Neurons (ReLU)</div>
+                            <div class="neurons-column neurons-grid-16">
+                                <div class="neuron-node mini"></div>
+                                <div class="neuron-node mini"></div>
+                                <div class="neuron-node mini"></div>
+                                <div class="neuron-node mini"></div>
+                                <div class="neuron-node mini"></div>
+                                <div class="neuron-node mini"></div>
+                                <div class="neuron-node mini"></div>
+                                <div class="neuron-node mini"></div>
+                                <div class="neuron-node mini"></div>
+                                <div class="neuron-node mini"></div>
+                                <div class="neuron-node mini"></div>
+                                <div class="neuron-node mini"></div>
+                                <div class="neuron-node mini"></div>
+                                <div class="neuron-node mini"></div>
+                                <div class="neuron-node mini"></div>
+                                <div class="neuron-node mini"></div>
+                            </div>
+                            <div class="layer-meta">Activation: ReLU</div>
+                        </div>
+
+                        <!-- Connector 2 -->
+                        <div class="layer-connector">
+                            <div class="connector-line"></div>
+                            <span class="connector-label">136 weights (16×8 + 8 bias)</span>
+                        </div>
+
+                        <!-- Layer 2: Dense 8 -->
+                        <div class="network-layer layer-dense-2">
+                            <div class="layer-title">Hidden Layer 2</div>
+                            <div class="layer-units-badge">8 Neurons (ReLU)</div>
+                            <div class="neurons-column">
+                                <div class="neuron-node mini"></div>
+                                <div class="neuron-node mini"></div>
+                                <div class="neuron-node mini"></div>
+                                <div class="neuron-node mini"></div>
+                                <div class="neuron-node mini"></div>
+                                <div class="neuron-node mini"></div>
+                                <div class="neuron-node mini"></div>
+                                <div class="neuron-node mini"></div>
+                            </div>
+                            <div class="layer-meta">Activation: ReLU</div>
+                        </div>
+
+                        <!-- Connector 3 -->
+                        <div class="layer-connector">
+                            <div class="connector-line"></div>
+                            <span class="connector-label">27 weights (8×3 + 3 bias)</span>
+                        </div>
+
+                        <!-- Layer 3: Output -->
+                        <div class="network-layer layer-output">
+                            <div class="layer-title">Softmax Output</div>
+                            <div class="layer-units-badge">3 Classes</div>
+                            <div class="neurons-column">
+                                <div class="neuron-node node-setosa" title="Setosa Class Probability"><span>🌸</span></div>
+                                <div class="neuron-node node-versicolor" title="Versicolor Class Probability"><span>🪻</span></div>
+                                <div class="neuron-node node-virginica" title="Virginica Class Probability"><span>🌺</span></div>
+                            </div>
+                            <div class="layer-meta">Activation: Softmax</div>
+                        </div>
+
+                    </div>
+
+                    <!-- Summary Table -->
+                    <div class="architecture-specs-grid">
+                        <div class="spec-card">
+                            <span class="spec-label">Total Parameters</span>
+                            <span class="spec-value">243 Params</span>
+                            <span class="spec-sub">100% Trainable (0 Non-trainable)</span>
+                        </div>
+                        <div class="spec-card">
+                            <span class="spec-label">Loss Function</span>
+                            <span class="spec-value">Categorical Cross-Entropy</span>
+                            <span class="spec-sub">Multi-class classification objective</span>
+                        </div>
+                        <div class="spec-card">
+                            <span class="spec-label">Optimizer</span>
+                            <span class="spec-value">Adam</span>
+                            <span class="spec-sub">Adaptive learning rate with momentum</span>
+                        </div>
+                        <div class="spec-card">
+                            <span class="spec-label">Preprocessing</span>
+                            <span class="spec-value">StandardScaler</span>
+                            <span class="spec-sub">Zero mean & unit variance normalization</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================================================== -->
+            <!-- TAB 4: MODEL METRICS & TRAINING CHARTS -->
+            <!-- ==================================================== -->
+            <section class="tab-pane" id="tab-metrics">
+                <div class="metrics-grid">
+                    
+                    <!-- KPI Cards -->
+                    <div class="glass-card kpi-card">
+                        <div class="kpi-icon">🎯</div>
+                        <div class="kpi-info">
+                            <span class="kpi-label">ANN Test Accuracy</span>
+                            <span class="kpi-value" id="kpi-ann-acc">96.7%</span>
+                            <span class="kpi-badge positive">Stratified Holdout</span>
+                        </div>
+                    </div>
+
+                    <div class="glass-card kpi-card">
+                        <div class="kpi-icon">⚡</div>
+                        <div class="kpi-info">
+                            <span class="kpi-label">Perceptron Accuracy</span>
+                            <span class="kpi-value" id="kpi-percep-acc">93.3%</span>
+                            <span class="kpi-badge">Linear Baseline</span>
+                        </div>
+                    </div>
+
+                    <div class="glass-card kpi-card">
+                        <div class="kpi-icon">📉</div>
+                        <div class="kpi-info">
+                            <span class="kpi-label">Cross-Entropy Loss</span>
+                            <span class="kpi-value" id="kpi-loss">0.096</span>
+                            <span class="kpi-badge positive">Converged</span>
+                        </div>
+                    </div>
+
+                    <div class="glass-card kpi-card">
+                        <div class="kpi-icon">📦</div>
+                        <div class="kpi-info">
+                            <span class="kpi-label">Dataset Split</span>
+                            <span class="kpi-value">120 / 30</span>
+                            <span class="kpi-badge">80% Train / 20% Test</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Training Curves & Confusion Matrix -->
+                <div class="grid-2col charts-row">
+                    <!-- Training Accuracy & Loss Chart -->
+                    <div class="glass-card">
+                        <div class="card-header">
+                            <div class="header-title-group">
+                                <h3>Training & Validation Curves</h3>
+                                <p class="card-desc">100 Epochs Convergence History</p>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="trainingChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Confusion Matrix -->
+                    <div class="glass-card">
+                        <div class="card-header">
+                            <div class="header-title-group">
+                                <h3>Confusion Matrix (Test Set)</h3>
+                                <p class="card-desc">ANN predictions vs true ground truth labels</p>
+                            </div>
+                        </div>
+                        <div class="confusion-matrix-container" id="cm-container">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================================================== -->
+            <!-- TAB 5: REST API CONSOLE -->
+            <!-- ==================================================== -->
+            <section class="tab-pane" id="tab-api">
+                <div class="glass-card">
+                    <div class="card-header">
+                        <div class="header-title-group">
+                            <h2>Interactive REST API Tester</h2>
+                            <p class="card-desc">Integrate Iris classification directly into your applications via HTTP JSON endpoints</p>
+                        </div>
+                        <span class="badge-tag">POST /api/predict</span>
+                    </div>
+
+                    <div class="api-console-layout">
+                        <!-- Request Payload -->
+                        <div class="api-pane">
+                            <h4>Request JSON</h4>
+                            <textarea id="api-request-body" class="code-textarea" rows="10">{
+  "sepal_length": 5.1,
+  "sepal_width": 3.5,
+  "petal_length": 1.4,
+  "petal_width": 0.2,
+  "model_type": "ann"
+}</textarea>
+                            <button class="btn btn-primary" id="btn-send-api">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                                <span>Send API Request</span>
+                            </button>
+                        </div>
+
+                        <!-- Response Payload -->
+                        <div class="api-pane">
+                            <h4>Response Output (<span id="api-status-code">200 OK</span>)</h4>
+                            <pre id="api-response-body" class="code-pre">Click "Send API Request" to execute live endpoint...</pre>
+                        </div>
+                    </div>
+
+                    <div class="api-curl-box">
+                        <span class="curl-label">cURL Example:</span>
+                        <code>curl -X POST http://127.0.0.1:5000/api/predict -H "Content-Type: application/json" -d '{"sepal_length": 5.1, "sepal_width": 3.5, "petal_length": 1.4, "petal_width": 0.2, "model_type": "ann"}'</code>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>🌸 Built with Python 3.14, Keras 3, Scikit-Learn, and Modern Vanilla CSS &bull; Artifacts saved in <code>/model</code></p>
+        </footer>
+    </div>
+
+    <!-- Custom Javascript Application -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
