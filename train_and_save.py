@@ -120,10 +120,17 @@ def train_and_save():
     # 8. Save Model Artifacts
     print("\n--- Saving Model Artifacts to 'model/' ---")
     
-    # Save Keras Model
+    # Save Keras Model & Weights
     keras_path = os.path.join(model_dir, "iris_ann_model.keras")
     ann_model.save(keras_path)
     print(f"Saved Keras ANN model: {keras_path}")
+
+    # Save portable weights for lightweight cloud deployment (Zero-CUDA footprint)
+    weights_list = [w.numpy().tolist() for w in ann_model.weights]
+    joblib.dump(weights_list, os.path.join(model_dir, "iris_ann_weights.joblib"))
+    with open(os.path.join(model_dir, "iris_ann_weights.json"), "w") as f:
+        json.dump(weights_list, f)
+    print("Saved portable ANN weights (joblib & json)")
 
     # Save Scaler and Encoder
     scaler_joblib_path = os.path.join(model_dir, "scaler.joblib")

@@ -14,10 +14,6 @@ if sys.platform == "win32":
     except Exception:
         pass
 
-# Configure Keras backend
-os.environ["KERAS_BACKEND"] = "torch"
-import keras
-
 warnings.filterwarnings('ignore')
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -25,7 +21,7 @@ MODEL_DIR = os.path.join(BASE_DIR, "model")
 
 # Cached model & preprocessor instances
 _CACHE = {
-    "ann_model": None,
+    "ann_weights": None,
     "perceptron_model": None,
     "scaler": None,
     "encoder": None,
@@ -76,12 +72,21 @@ SPECIES_DETAILS = {
 
 def load_artifacts():
     global _CACHE
-    if _CACHE["ann_model"] is None:
-        keras_path = os.path.join(MODEL_DIR, "iris_ann_model.keras")
-        if not os.path.exists(keras_path):
-            raise FileNotFoundError(f"Model file not found at {keras_path}. Run train_and_save.py first.")
+    if _CACHE["ann_weights"] is None:
+        # Load weights for ultra-fast, zero-overhead pure tensor inference
+        weights_joblib_path = os.path.join(MODEL_DIR, "iris_ann_weights.joblib")
+        weights_json_path = os.path.join(MODEL_DIR, "iris_ann_weights.json")
         
-        _CACHE["ann_model"] = keras.models.load_model(keras_path)
+        if os.path.exists(weights_joblib_path):
+            raw_weights = joblib.load(weights_joblib_path)
+            _CACHE["ann_weights"] = [np.array(w, dtype=np.float32) for w in raw_weights]
+        elif os.path.exists(weights_json_path):
+            with open(weights_json_path, "r") as f:
+                raw_weights = json.load(f)
+            _CACHE["ann_weights"] = [np.array(w, dtype=np.float32) for w in raw_weights]
+        else:
+            raise FileNotFoundError("Model weights not found. Please run train_and_save.py.")
+
         _CACHE["scaler"] = joblib.load(os.path.join(MODEL_DIR, "scaler.joblib"))
         _CACHE["encoder"] = joblib.load(os.path.join(MODEL_DIR, "encoder.joblib"))
         _CACHE["perceptron_model"] = joblib.load(os.path.join(MODEL_DIR, "perceptron_model.joblib"))
@@ -99,19 +104,39 @@ def get_model_meta():
     artifacts = load_artifacts()
     return artifacts["metadata"]
 
+def forward_pass_ann(X_scaled, weights):
+    """
+    Lightweight, blazing-fast neural network forward pass (Input 4 -> Dense 16 ReLU -> Dense 8 ReLU -> Softmax 3).
+    Memory footprint: <5MB (Zero PyTorch/CUDA dependencies).
+    """
+    W1, b1, W2, b2, W3, b3 = weights
+    
+    # Layer 1: Dense 16 + ReLU
+    z1 = np.maximum(0.0, np.dot(X_scaled, W1) + b1)
+    
+    # Layer 2: Dense 8 + ReLU
+    z2 = np.maximum(0.0, np.dot(z1, W2) + b2)
+    
+    # Layer 3: Output 3 + Softmax
+    logits = np.dot(z2, W3) + b3
+    exp_logits = np.exp(logits - np.max(logits, axis=-1, keepdims=True))
+    probs = exp_logits / np.sum(exp_logits, axis=-1, keepdims=True)
+    return probs
+
 def predict_single(sepal_length, sepal_width, petal_length, petal_width, model_type="ann"):
     """
-    Predict Iris species for a single set of 4 measurements.
+    Predict Iris species for a single sample.
     """
     artifacts = load_artifacts()
     scaler = artifacts["scaler"]
     encoder = artifacts["encoder"]
-    ann_model = artifacts["ann_model"]
+    ann_weights = artifacts["ann_weights"]
     perceptron_model = artifacts["perceptron_model"]
 
-    # Format input array
-    features = np.array([[float(sepal_length), float(sepal_width), float(petal_length), float(petal_width)]])
-    features_scaled = scaler.transform(features)
+    # Format input array with feature names to suppress sklearn warnings
+    feature_names = ["sepal_length", "sepal_width", "petal_length", "petal_width"]
+    features_df = pd.DataFrame([[float(sepal_length), float(sepal_width), float(petal_length), float(petal_width)]], columns=feature_names)
+    features_scaled = scaler.transform(features_df)
 
     classes = list(encoder.classes_) # ['setosa', 'versicolor', 'virginica']
 
@@ -119,25 +144,22 @@ def predict_single(sepal_length, sepal_width, petal_length, petal_width, model_t
         pred_idx = int(perceptron_model.predict(features_scaled)[0])
         pred_species = classes[pred_idx]
         
-        # Approximate decision function confidence via softmax
         decision = perceptron_model.decision_function(features_scaled)[0]
         if hasattr(decision, '__len__') and len(decision) == 3:
             exp_d = np.exp(decision - np.max(decision))
             probs = (exp_d / np.sum(exp_d)).tolist()
         else:
-            # Fallback one-hot probability
             probs = [1.0 if i == pred_idx else 0.0 for i in range(3)]
         
         confidence = float(probs[pred_idx])
     else:
-        # Default: Keras Artificial Neural Network (ANN)
-        probs_raw = ann_model.predict(features_scaled, verbose=0)[0]
+        # High-performance Keras ANN forward pass
+        probs_raw = forward_pass_ann(features_scaled, ann_weights)[0]
         probs = [float(p) for p in probs_raw]
         pred_idx = int(np.argmax(probs))
         pred_species = classes[pred_idx]
         confidence = float(probs[pred_idx])
 
-    # Probability map
     probability_map = {}
     for i, cls_name in enumerate(classes):
         probability_map[cls_name] = {
@@ -147,10 +169,8 @@ def predict_single(sepal_length, sepal_width, petal_length, petal_width, model_t
             "info": SPECIES_DETAILS.get(cls_name, {})
         }
 
-    # Species detail metadata
     species_info = SPECIES_DETAILS.get(pred_species, {})
 
-    # Comparison metrics (difference from average species measurements)
     avg_diff = {}
     if "avg_measurements" in species_info:
         for k, v in species_info["avg_measurements"].items():
@@ -179,12 +199,12 @@ def predict_single(sepal_length, sepal_width, petal_length, petal_width, model_t
 
 def predict_batch(records_or_df, model_type="ann"):
     """
-    Predict species for multiple records (DataFrame or list of dicts/lists).
+    Predict species for multiple records.
     """
     artifacts = load_artifacts()
     scaler = artifacts["scaler"]
     encoder = artifacts["encoder"]
-    ann_model = artifacts["ann_model"]
+    ann_weights = artifacts["ann_weights"]
     perceptron_model = artifacts["perceptron_model"]
     classes = list(encoder.classes_)
 
@@ -193,7 +213,6 @@ def predict_batch(records_or_df, model_type="ann"):
     else:
         df = pd.DataFrame(records_or_df)
 
-    # Standardize column names if needed
     col_map = {}
     for c in df.columns:
         c_clean = str(c).strip().lower().replace(" ", "_").replace("-", "_")
@@ -212,19 +231,17 @@ def predict_batch(records_or_df, model_type="ann"):
     required_cols = ["sepal_length", "sepal_width", "petal_length", "petal_width"]
     for col in required_cols:
         if col not in df.columns:
-            # Fallback by positional index if 4 numerical columns exist
             if df.shape[1] >= 4:
                 df.columns = required_cols + list(df.columns[4:])
                 break
             else:
                 raise ValueError(f"Missing required feature column: '{col}'")
 
+    X_scaled = scaler.transform(df[required_cols].astype(float))
     X_raw = df[required_cols].astype(float).values
-    X_scaled = scaler.transform(X_raw)
 
     if model_type.lower() == "perceptron":
         preds_idx = perceptron_model.predict(X_scaled)
-        decisions = perceptron_model.decision_function(X_scaled)
         results = []
         for i, idx in enumerate(preds_idx):
             sp = classes[int(idx)]
@@ -239,7 +256,7 @@ def predict_batch(records_or_df, model_type="ann"):
                 "botanical_name": SPECIES_DETAILS.get(sp, {}).get("botanical_name", "")
             })
     else:
-        probs = ann_model.predict(X_scaled, verbose=0)
+        probs = forward_pass_ann(X_scaled, ann_weights)
         preds_idx = np.argmax(probs, axis=1)
         results = []
         for i, idx in enumerate(preds_idx):
